@@ -86,6 +86,8 @@ export const apiTasks = {
     request<any>('/tasks', { method: 'POST', body: JSON.stringify(toApiTask(data)) }).then(fromApiTask),
   update: (id: string, data: Partial<Task>) =>
     request<any>(`/tasks/${id}`, { method: 'PATCH', body: JSON.stringify(toApiTask(data)) }).then(fromApiTask),
+  get: (id: string) =>
+    request<any>(`/tasks/${id}`).then(fromApiTask),
   complete: (id: string) =>
     request<any>(`/tasks/${id}/complete`, { method: 'PATCH' }).then(fromApiTask),
   remove: (id: string) =>
