@@ -5,8 +5,11 @@ import { Sidebar } from './components/Sidebar';
 import { TaskListView } from './components/TaskListView';
 import { TaskDetailPanel } from './components/TaskDetailPanel';
 import { AuthGate } from './components/AuthGate';
+import { QuickAdd } from './components/QuickAdd';
 import { auth } from './lib/auth';
 import { ViewType } from './types';
+
+const isQuickAdd = new URLSearchParams(window.location.search).has('quickAdd');
 
 const LAYOUT_STORAGE_KEY = 'layout:threePane:v1';
 const DEFAULT_LEFT_WIDTH = 240;
@@ -169,6 +172,14 @@ export default function App() {
 
   const leftStyle = useMemo<React.CSSProperties>(() => ({ width: leftWidth }), [leftWidth]);
   const rightStyle = useMemo<React.CSSProperties>(() => ({ width: rightWidth }), [rightWidth]);
+
+  if (isQuickAdd) {
+    return (
+      <TaskProvider>
+        <QuickAdd />
+      </TaskProvider>
+    );
+  }
 
   if (!authed) {
     return (
