@@ -389,7 +389,7 @@ export function TaskDetailPanel({ taskId, onClose }: TaskDetailPanelProps) {
   const repeatInfo = REPEAT_OPTIONS.find(r => r.value === localTask.repeat) ?? REPEAT_OPTIONS[0];
 
   return (
-    <div className="flex flex-col flex-1 min-h-0 overflow-hidden">
+    <div data-testid="task-detail-panel" className="flex flex-col flex-1 min-h-0 overflow-hidden">
       <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100">
         <div className="flex items-center gap-2">
           {currentList && (
@@ -403,6 +403,7 @@ export function TaskDetailPanel({ taskId, onClose }: TaskDetailPanelProps) {
         <div className="flex items-center gap-2">
           <button
             onClick={handleDelete}
+            data-testid="task-detail-delete"
             className="p-1.5 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors"
             title="删除任务"
           >
@@ -410,6 +411,7 @@ export function TaskDetailPanel({ taskId, onClose }: TaskDetailPanelProps) {
           </button>
           <button
             onClick={onClose}
+            data-testid="task-detail-close"
             className="p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-lg transition-colors"
           >
             <X size={16} />
@@ -422,12 +424,14 @@ export function TaskDetailPanel({ taskId, onClose }: TaskDetailPanelProps) {
           <div className="flex items-start gap-3">
             <button
               onClick={() => handleChange({ completed: !localTask.completed, completedAt: !localTask.completed ? new Date().toISOString() : null })}
+              data-testid="task-detail-toggle-complete"
               className={`mt-1 flex-shrink-0 transition-colors ${localTask.completed ? 'text-indigo-400' : 'text-slate-300 hover:text-indigo-400'}`}
             >
               {localTask.completed ? <CheckCircle2 size={20} /> : <Circle size={20} />}
             </button>
             <textarea
               ref={titleRef}
+              data-testid="task-detail-title"
               value={localTask.title}
               onChange={e => handleChange({ title: e.target.value })}
               placeholder="任务标题"
@@ -469,6 +473,7 @@ export function TaskDetailPanel({ taskId, onClose }: TaskDetailPanelProps) {
             <div className="flex items-center gap-2 pt-1">
               <Plus size={14} className="text-slate-300 flex-shrink-0" />
               <input
+                data-testid="task-detail-new-subtask"
                 value={newSubtask}
                 onChange={e => setNewSubtask(e.target.value)}
                 onKeyDown={e => { if (e.key === 'Enter') addSubtask(); }}
@@ -498,6 +503,7 @@ export function TaskDetailPanel({ taskId, onClose }: TaskDetailPanelProps) {
             <List size={16} className="text-slate-400 flex-shrink-0" />
             <span className="text-sm text-slate-500 w-16 flex-shrink-0">清单</span>
             <select
+              data-testid="task-detail-list-select"
               value={localTask.listId}
               onChange={e => handleChange({ listId: e.target.value })}
               className="flex-1 text-sm text-slate-700 bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5 outline-none focus:ring-2 focus:ring-indigo-200 cursor-pointer"
@@ -516,6 +522,7 @@ export function TaskDetailPanel({ taskId, onClose }: TaskDetailPanelProps) {
                 <button
                   key={opt.value}
                   onClick={() => handleChange({ priority: opt.value })}
+                  data-testid={`task-detail-priority-${opt.value}`}
                   className={`
                     flex-1 text-xs py-1.5 rounded-lg border transition-all
                     ${localTask.priority === opt.value
@@ -536,6 +543,7 @@ export function TaskDetailPanel({ taskId, onClose }: TaskDetailPanelProps) {
             <div className="flex items-center gap-2 flex-1">
               <input
                 type="date"
+                data-testid="task-detail-due-date"
                 value={localTask.dueDate ?? ''}
                 onChange={e => handleChange({ dueDate: e.target.value || null })}
                 className="flex-1 text-sm text-slate-700 bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5 outline-none focus:ring-2 focus:ring-indigo-200 cursor-pointer"
@@ -557,6 +565,7 @@ export function TaskDetailPanel({ taskId, onClose }: TaskDetailPanelProps) {
             <div className="flex items-center gap-2 flex-1">
               <input
                 type="time"
+                data-testid="task-detail-due-time"
                 value={localTask.dueTime ?? ''}
                 onChange={e => handleChange({ dueTime: e.target.value || null })}
                 disabled={!localTask.dueDate}
@@ -641,6 +650,7 @@ export function TaskDetailPanel({ taskId, onClose }: TaskDetailPanelProps) {
                 {showTagInput ? (
                   <input
                     autoFocus
+                    data-testid="task-detail-new-tag"
                     value={newTag}
                     onChange={e => setNewTag(e.target.value)}
                     onKeyDown={e => {
@@ -654,6 +664,7 @@ export function TaskDetailPanel({ taskId, onClose }: TaskDetailPanelProps) {
                 ) : (
                   <button
                     onClick={() => setShowTagInput(true)}
+                    data-testid="task-detail-add-tag"
                     className="text-xs text-slate-400 hover:text-indigo-500 flex items-center gap-1 transition-colors"
                   >
                     <Plus size={12} />
@@ -673,7 +684,7 @@ export function TaskDetailPanel({ taskId, onClose }: TaskDetailPanelProps) {
       </div>
 
       <div className="px-5 py-3 border-t border-slate-100 bg-slate-50">
-        <p className="text-xs text-slate-400 text-center">修改自动保存</p>
+        <p data-testid="task-detail-autosave-status" className="text-xs text-slate-400 text-center">修改自动保存</p>
       </div>
     </div>
   );

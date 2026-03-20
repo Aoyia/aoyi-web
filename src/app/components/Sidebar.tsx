@@ -70,6 +70,7 @@ export function Sidebar({ currentView, onViewChange }: SidebarProps) {
               <button
                 key={item.id}
                 onClick={() => { onViewChange(item.id); }}
+                data-testid={`sidebar-nav-${item.id}`}
                 className={`
                   w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-all
                   ${isActive
@@ -115,6 +116,7 @@ export function Sidebar({ currentView, onViewChange }: SidebarProps) {
                   <button
                     key={list.id}
                     onClick={() => { onViewChange(list.id); }}
+                    data-testid={`sidebar-list-${list.id}`}
                     className={`
                       w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-all
                       ${isActive
@@ -142,6 +144,7 @@ export function Sidebar({ currentView, onViewChange }: SidebarProps) {
                   <input
                     autoFocus
                     type="text"
+                    data-testid="sidebar-list-name-input"
                     value={newListName}
                     onChange={e => setNewListName(e.target.value)}
                     onKeyDown={e => {
@@ -164,6 +167,7 @@ export function Sidebar({ currentView, onViewChange }: SidebarProps) {
                   <div className="flex gap-2">
                     <button
                       onClick={handleAddList}
+                      data-testid="sidebar-create-list"
                       className="flex-1 bg-indigo-500 hover:bg-indigo-600 text-white text-xs py-1.5 rounded-lg transition-colors"
                     >
                       创建
@@ -179,6 +183,7 @@ export function Sidebar({ currentView, onViewChange }: SidebarProps) {
               ) : (
                 <button
                   onClick={() => setShowAddList(true)}
+                  data-testid="sidebar-open-add-list"
                   className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-slate-500 hover:text-slate-600 hover:bg-slate-50 transition-all"
                 >
                   <Plus size={16} />

@@ -39,6 +39,7 @@ export function QuickAdd() {
     <div className="flex items-center gap-2 h-screen px-3 bg-white/80 backdrop-blur-md">
       <input
         ref={inputRef}
+        data-testid="quick-add-input"
         value={title}
         onChange={e => setTitle(e.target.value)}
         onKeyDown={handleKey}
@@ -47,6 +48,7 @@ export function QuickAdd() {
       />
       {lists.length > 0 && (
         <select
+          data-testid="quick-add-list-select"
           value={listId}
           onChange={e => setListId(e.target.value)}
           className="text-xs text-slate-500 bg-transparent outline-none border border-slate-200 rounded px-1 py-0.5"
@@ -59,6 +61,7 @@ export function QuickAdd() {
       <button
         onClick={submit}
         disabled={!title.trim()}
+        data-testid="quick-add-submit"
         className="text-xs bg-indigo-500 hover:bg-indigo-600 disabled:opacity-40 text-white px-2 py-1 rounded"
       >
         添加

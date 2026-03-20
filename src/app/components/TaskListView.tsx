@@ -67,6 +67,7 @@ function TaskItem({ task, isSelected, onSelect, onToggle }: TaskItemProps) {
   return (
     <div
       onClick={onSelect}
+      data-testid={`task-item-${task.id}`}
       className={`
         group flex items-start gap-3 px-4 py-3.5 rounded-xl cursor-pointer
         transition-all duration-150 border
@@ -78,6 +79,7 @@ function TaskItem({ task, isSelected, onSelect, onToggle }: TaskItemProps) {
     >
       <button
         onClick={e => { e.stopPropagation(); onToggle(); }}
+        data-testid={`task-toggle-${task.id}`}
         className={`mt-0.5 flex-shrink-0 transition-colors ${task.completed ? 'text-indigo-400' : 'text-slate-300 hover:text-indigo-400'}`}
       >
         {task.completed
@@ -165,10 +167,11 @@ function AddTaskForm({ defaultListId = '', defaultDueDate, onAdd, onCancel, list
   ];
 
   return (
-    <div className="bg-white rounded-xl border border-indigo-200 shadow-md p-4 space-y-3">
+    <div data-testid="add-task-form" className="bg-white rounded-xl border border-indigo-200 shadow-md p-4 space-y-3">
       <input
         ref={inputRef}
         type="text"
+        data-testid="add-task-title-input"
         value={title}
         onChange={e => setTitle(e.target.value)}
         onKeyDown={e => {
@@ -198,6 +201,7 @@ function AddTaskForm({ defaultListId = '', defaultDueDate, onAdd, onCancel, list
           <Calendar size={13} className="text-slate-400" />
           <input
             type="date"
+            data-testid="add-task-date-input"
             value={dueDate}
             onChange={e => setDueDate(e.target.value)}
             className="text-xs text-slate-500 bg-transparent outline-none w-24 cursor-pointer"
@@ -208,6 +212,7 @@ function AddTaskForm({ defaultListId = '', defaultDueDate, onAdd, onCancel, list
           <Clock size={13} className="text-slate-400" />
           <input
             type="time"
+            data-testid="add-task-time-input"
             value={dueTime}
             onChange={e => setDueTime(e.target.value)}
             className="text-xs text-slate-500 bg-transparent outline-none cursor-pointer"
@@ -216,6 +221,7 @@ function AddTaskForm({ defaultListId = '', defaultDueDate, onAdd, onCancel, list
 
         <div className="flex items-center gap-1.5 bg-slate-50 rounded-lg px-2 py-1.5">
           <select
+            data-testid="add-task-list-select"
             value={listId}
             onChange={e => setListId(e.target.value)}
             className="text-xs text-slate-500 bg-transparent outline-none cursor-pointer"
@@ -230,6 +236,7 @@ function AddTaskForm({ defaultListId = '', defaultDueDate, onAdd, onCancel, list
       <div className="flex gap-2 justify-end">
         <button
           onClick={onCancel}
+          data-testid="add-task-cancel"
           className="px-3 py-1.5 text-xs text-slate-500 hover:text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors"
         >
           取消
@@ -237,6 +244,7 @@ function AddTaskForm({ defaultListId = '', defaultDueDate, onAdd, onCancel, list
         <button
           onClick={handleSubmit}
           disabled={!title.trim()}
+          data-testid="add-task-submit"
           className="px-4 py-1.5 text-xs text-white bg-indigo-500 hover:bg-indigo-600 disabled:opacity-40 disabled:cursor-not-allowed rounded-lg transition-colors"
         >
           添加
@@ -263,6 +271,7 @@ function TaskGroup({ title, tasks, selectedTaskId, defaultOpen = true, onTaskSel
     <div className="space-y-1.5">
       <button
         onClick={() => setOpen(!open)}
+        data-testid={`task-group-${title}`}
         className="flex items-center gap-2 px-1 py-1 w-full"
       >
         {open ? <ChevronDown size={14} className="text-slate-400" /> : <ChevronRight size={14} className="text-slate-400" />}
@@ -366,7 +375,7 @@ export function TaskListView({ currentView, selectedTaskId, onTaskSelect }: Task
   const totalActive = activeTasks.length + overdueTasks.length;
 
   return (
-    <div className="flex-1 flex flex-col min-h-0 bg-[#F0F2F8]">
+    <div data-testid="task-list-view" className="flex-1 flex flex-col min-h-0 bg-[#F0F2F8]">
       <div className="px-6 pt-8 pb-4">
         <div className="flex items-center gap-3">
           {getViewIcon()}
@@ -394,6 +403,7 @@ export function TaskListView({ currentView, selectedTaskId, onTaskSelect }: Task
         ) : (
           <button
             onClick={() => setShowAddForm(true)}
+            data-testid="open-add-task"
             className="w-full flex items-center gap-3 px-4 py-3 bg-white rounded-xl border-2 border-dashed border-slate-200 text-slate-400 hover:text-indigo-500 hover:border-indigo-300 hover:bg-indigo-50/30 transition-all text-sm"
           >
             <Plus size={18} />

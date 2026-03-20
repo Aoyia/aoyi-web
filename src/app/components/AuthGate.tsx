@@ -41,6 +41,7 @@ export function AuthGate({ onSuccess }: Props) {
           <input
             type="email"
             placeholder="邮箱"
+            data-testid="auth-email"
             value={email}
             onChange={e => setEmail(e.target.value)}
             required
@@ -49,6 +50,7 @@ export function AuthGate({ onSuccess }: Props) {
           <input
             type="password"
             placeholder="密码（至少 6 位）"
+            data-testid="auth-password"
             value={password}
             onChange={e => setPassword(e.target.value)}
             required
@@ -61,6 +63,7 @@ export function AuthGate({ onSuccess }: Props) {
           <button
             type="submit"
             disabled={loading}
+            data-testid="auth-submit"
             className="bg-indigo-500 hover:bg-indigo-600 text-white rounded-lg py-2 text-sm font-medium disabled:opacity-50"
           >
             {loading ? '请稍候…' : mode === 'login' ? '登录' : '注册'}
@@ -70,6 +73,8 @@ export function AuthGate({ onSuccess }: Props) {
         <p className="text-center text-xs text-slate-400 mt-4">
           {mode === 'login' ? '还没有账号？' : '已有账号？'}
           <button
+            type="button"
+            data-testid="auth-switch-mode"
             className="text-indigo-500 ml-1 hover:underline"
             onClick={() => { setMode(mode === 'login' ? 'register' : 'login'); setError(''); }}
           >
