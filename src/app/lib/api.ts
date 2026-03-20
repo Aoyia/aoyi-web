@@ -4,7 +4,7 @@ import { Task, TaskList } from '../types';
 const BASE = import.meta.env.VITE_API_URL ?? 'http://localhost:3001/api';
 
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
-  const token = auth.token();
+  const token = await auth.token();
   const res = await fetch(`${BASE}${path}`, {
     ...options,
     headers: {

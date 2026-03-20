@@ -10,6 +10,7 @@ import { auth } from './lib/auth';
 import { ViewType } from './types';
 
 const isQuickAdd = new URLSearchParams(window.location.search).has('quickAdd');
+const isElectron = typeof window !== 'undefined' && !!(window as any).electronAPI;
 
 const LAYOUT_STORAGE_KEY = 'layout:threePane:v1';
 const DEFAULT_LEFT_WIDTH = 240;
@@ -20,7 +21,7 @@ const MIN_RIGHT_WIDTH = 320;
 const RESIZER_WIDTH = 6;
 
 export default function App() {
-  const [authed, setAuthed] = useState(() => auth.isLoggedIn());
+  const [authed, setAuthed] = useState<boolean | null>(null); // null = checking
   const [currentView, setCurrentView] = useState<ViewType>('today');
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -43,6 +44,24 @@ export default function App() {
         containerWidth: number;
       }
   >(null);
+
+  // Async auth check on mount — Electron desktop mode skips auth (offline-first, no backend)
+  useEffect(() => {
+    if (isElectron) {
+      setAuthed(true);
+    } else {
+      auth.isLoggedIn().then(setAuthed);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!isElectron) return;
+    const handler = (event: Event) => {
+      setSelectedTaskId((event as CustomEvent<string | null>).detail ?? null);
+    };
+    window.addEventListener('focusTask', handler);
+    return () => window.removeEventListener('focusTask', handler);
+  }, []);
 
   const handleViewChange = (view: ViewType) => {
     setCurrentView(view);
@@ -179,6 +198,10 @@ export default function App() {
         <QuickAdd />
       </TaskProvider>
     );
+  }
+
+  if (authed === null) {
+    return null; // still checking auth
   }
 
   if (!authed) {

@@ -42,6 +42,15 @@ export function TaskProvider({ children }: { children: React.ReactNode }) {
   const [lists, setLists] = useState<TaskList[]>([]);
   const [loading, setLoading] = useState(true);
 
+  const refreshTasks = useCallback(async () => {
+    try {
+      const fetchedTasks = await data.tasks.list();
+      setTasks(fetchedTasks);
+    } catch {
+      // ignore refresh errors
+    }
+  }, []);
+
   // Initial load
   useEffect(() => {
     Promise.all([data.tasks.list(), data.lists.list()])
@@ -71,6 +80,15 @@ export function TaskProvider({ children }: { children: React.ReactNode }) {
     electron.on('window:focusTask', handler);
     return () => electron.off('window:focusTask', handler);
   }, []);
+
+  useEffect(() => {
+    if (!isElectron) return;
+    const handler = () => {
+      void refreshTasks();
+    };
+    electron.on('task:updated', handler);
+    return () => electron.off('task:updated', handler);
+  }, [refreshTasks]);
 
   const addTask = useCallback(async (d: Partial<Task> & { title: string }): Promise<string> => {
     const created = await data.tasks.create(d);

@@ -21,7 +21,7 @@ export function AuthGate({ onSuccess }: Props) {
       const res = mode === 'login'
         ? await apiAuth.login(email, password)
         : await apiAuth.register(email, password);
-      auth.save(res);
+      await auth.save(res);
       onSuccess();
     } catch (err: any) {
       setError(err.message ?? '请求失败');
