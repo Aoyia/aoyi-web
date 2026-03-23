@@ -79,4 +79,34 @@ describe('api', () => {
 
     await expect(apiTasks.remove('task-1')).rejects.toThrow('参数错误');
   });
+
+  it('loads and updates user preferences', async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => ({ monthShowCompleted: true }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => ({ monthShowCompleted: false }),
+      });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const { apiPreferences } = await import('./api');
+    const current = await apiPreferences.get();
+    const updated = await apiPreferences.update({ monthShowCompleted: false });
+
+    expect(current).toEqual({ monthShowCompleted: true });
+    expect(updated).toEqual({ monthShowCompleted: false });
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      2,
+      'http://localhost:3001/api/preferences',
+      expect.objectContaining({
+        method: 'PATCH',
+        body: JSON.stringify({ monthShowCompleted: false }),
+      }),
+    );
+  });
 });

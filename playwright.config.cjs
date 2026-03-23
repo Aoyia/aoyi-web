@@ -38,7 +38,7 @@ module.exports = defineConfig({
   ],
   webServer: [
     {
-      command: 'npm run start:dev --workspace=@aoyi/api',
+      command: 'npm run build --workspace=@aoyi/api && npm run start --workspace=@aoyi/api',
       url: 'http://127.0.0.1:3001/api/lists',
       timeout: 120_000,
       reuseExistingServer,

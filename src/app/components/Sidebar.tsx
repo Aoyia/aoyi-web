@@ -6,7 +6,7 @@ import {
 import { useTaskContext } from '../context/TaskContext';
 import { ViewType } from '../types';
 import { format } from 'date-fns';
-import { isTaskInMonthView, isTaskInUpcomingView } from '../lib/task-view';
+import { isTaskInUpcomingView } from '../lib/task-view';
 
 interface SidebarProps {
   currentView: ViewType;
@@ -35,9 +35,6 @@ export function Sidebar({ currentView, onViewChange }: SidebarProps) {
     return tasks.filter(t => !t.completed && isTaskInUpcomingView(t, now)).length;
   };
 
-  const getMonthCount = () =>
-    tasks.filter(t => !t.completed && isTaskInMonthView(t, now)).length;
-
   const getAllCount = () => tasks.filter(t => !t.completed).length;
 
   const getListCount = (listId: string) =>
@@ -54,7 +51,7 @@ export function Sidebar({ currentView, onViewChange }: SidebarProps) {
   const navItems = [
     { id: 'today', label: '今天', icon: Sun, count: getTodayCount() },
     { id: 'upcoming', label: '最近 7 天', icon: CalendarDays, count: getUpcomingCount() },
-    { id: 'month', label: '本月', icon: Calendar, count: getMonthCount() },
+    { id: 'month', label: '本月', icon: Calendar, count: null },
     { id: 'all', label: '所有任务', icon: LayoutList, count: getAllCount() },
   ];
 
@@ -93,7 +90,7 @@ export function Sidebar({ currentView, onViewChange }: SidebarProps) {
                   ) : 'text-current'}
                 />
                 <span className="flex-1 text-left">{item.label}</span>
-                {item.count > 0 && (
+                {typeof item.count === 'number' && item.count > 0 && (
                   <span className={`text-xs px-1.5 py-0.5 rounded-full min-w-[20px] text-center
                     ${isActive ? 'bg-indigo-100 text-indigo-700' : 'text-slate-500'}`}>
                     {item.count}

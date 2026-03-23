@@ -24,6 +24,7 @@ export default function App() {
   const [authed, setAuthed] = useState<boolean | null>(null); // null = checking
   const [currentView, setCurrentView] = useState<ViewType>('today');
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
+  const [monthMode, setMonthMode] = useState<'grid' | 'day'>('grid');
   const containerRef = useRef<HTMLDivElement>(null);
 
   const [leftWidth, setLeftWidth] = useState(DEFAULT_LEFT_WIDTH);
@@ -66,6 +67,7 @@ export default function App() {
   const handleViewChange = (view: ViewType) => {
     setCurrentView(view);
     setSelectedTaskId(null);
+    if (view !== 'month') setMonthMode('grid');
   };
 
   const handleTaskSelect = (id: string | null) => {
@@ -191,6 +193,7 @@ export default function App() {
 
   const leftStyle = useMemo<React.CSSProperties>(() => ({ width: leftWidth }), [leftWidth]);
   const rightStyle = useMemo<React.CSSProperties>(() => ({ width: rightWidth }), [rightWidth]);
+  const showRightPanel = currentView !== 'month' || monthMode === 'day';
 
   if (isQuickAdd) {
     return (
@@ -232,27 +235,41 @@ export default function App() {
 
         {/* 中：任务列表（可拖拽调整宽度，带最小宽度） */}
         <div className="flex-1 min-w-[420px] overflow-hidden">
-          <TaskListView currentView={currentView} selectedTaskId={selectedTaskId} onTaskSelect={handleTaskSelect} />
+          <TaskListView
+            currentView={currentView}
+            selectedTaskId={selectedTaskId}
+            onTaskSelect={handleTaskSelect}
+            onMonthModeChange={mode => {
+              setMonthMode(mode);
+              if (mode === 'grid') {
+                setSelectedTaskId(null);
+              }
+            }}
+          />
         </div>
 
-        {/* 分隔线 B：中 ↔ 右 */}
-        <div
-          className="flex-shrink-0 w-[6px] cursor-col-resize hover:bg-slate-200/70 active:bg-slate-300/70"
-          onMouseDown={startDrag('right')}
-          role="separator"
-          aria-orientation="vertical"
-          aria-label="调整详情区宽度"
-        />
+        {showRightPanel && (
+          <>
+            {/* 分隔线 B：中 ↔ 右 */}
+            <div
+              className="flex-shrink-0 w-[6px] cursor-col-resize hover:bg-slate-200/70 active:bg-slate-300/70"
+              onMouseDown={startDrag('right')}
+              role="separator"
+              aria-orientation="vertical"
+              aria-label="调整详情区宽度"
+            />
 
-        {/* 右：详情区（常驻，可拖拽调整宽度；未选中时空白） */}
-        <aside
-          style={rightStyle}
-          className="flex-shrink-0 min-w-[320px] flex flex-col bg-white border-l border-slate-200 overflow-hidden"
-        >
-          {selectedTaskId ? (
-            <TaskDetailPanel taskId={selectedTaskId} onClose={() => setSelectedTaskId(null)} />
-          ) : null}
-        </aside>
+            {/* 右：详情区（常驻，可拖拽调整宽度；未选中时空白） */}
+            <aside
+              style={rightStyle}
+              className="flex-shrink-0 min-w-[320px] flex flex-col bg-white border-l border-slate-200 overflow-hidden"
+            >
+              {selectedTaskId ? (
+                <TaskDetailPanel taskId={selectedTaskId} onClose={() => setSelectedTaskId(null)} />
+              ) : null}
+            </aside>
+          </>
+        )}
       </div>
 
       <Toaster position="bottom-right" richColors />

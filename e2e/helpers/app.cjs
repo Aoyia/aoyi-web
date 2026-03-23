@@ -77,6 +77,17 @@ async function createTaskViaApi(request, token, task) {
   return response.json();
 }
 
+async function updateTaskViaApi(request, token, taskId, task) {
+  const response = await request.patch(`${API_BASE_URL}/tasks/${taskId}`, {
+    headers: { Authorization: `Bearer ${token}` },
+    data: task,
+  });
+  if (!response.ok()) {
+    throw new Error(`updateTaskViaApi failed with ${response.status()}`);
+  }
+  return response.json();
+}
+
 async function openAllTasks(page) {
   await page.getByRole('button', { name: '所有任务' }).click();
 }
@@ -114,4 +125,5 @@ module.exports = {
   registerUser,
   registerUserViaApi,
   taskItem,
+  updateTaskViaApi,
 };

@@ -104,3 +104,13 @@ export const apiLists = {
     request<TaskList>(`/lists/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
   remove: (id: string) => request<void>(`/lists/${id}`, { method: 'DELETE' }),
 };
+
+export interface UserPreferences {
+  monthShowCompleted: boolean;
+}
+
+export const apiPreferences = {
+  get: () => request<UserPreferences>('/preferences'),
+  update: (data: Partial<UserPreferences>) =>
+    request<UserPreferences>('/preferences', { method: 'PATCH', body: JSON.stringify(data) }),
+};
