@@ -1,6 +1,6 @@
 export type Priority = 0 | 1 | 2 | 3; // 0=无, 1=低, 2=中, 3=高
 export type RepeatType = 'none' | 'daily' | 'weekday' | 'weekly' | 'monthly' | 'yearly' | 'lunar' | 'spaced';
-export type ViewType = 'today' | 'upcoming' | 'all' | string;
+export type ViewType = 'today' | 'upcoming' | 'month' | 'all' | string;
 
 export interface Reminder {
   id: string;

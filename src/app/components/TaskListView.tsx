@@ -8,6 +8,7 @@ import { useTaskContext } from '../context/TaskContext';
 import { Task, ViewType, Priority } from '../types';
 import { format, isToday, isTomorrow, isPast, parseISO } from 'date-fns';
 import { zhCN } from 'date-fns/locale';
+import { buildMonthTaskGroups, filterTasksByView } from '../lib/task-view';
 
 interface TaskListViewProps {
   currentView: ViewType;
@@ -299,11 +300,13 @@ export function TaskListView({ currentView, selectedTaskId, onTaskSelect }: Task
   const { tasks, lists, addTask, toggleTask } = useTaskContext();
   const [showAddForm, setShowAddForm] = useState(false);
 
-  const todayStr = new Date().toISOString().split('T')[0];
+  const now = new Date();
+  const todayStr = format(now, 'yyyy-MM-dd');
 
   const getViewTitle = () => {
     if (currentView === 'today') return '今天';
     if (currentView === 'upcoming') return '最近 7 天';
+    if (currentView === 'month') return '本月';
     if (currentView === 'all') return '所有任务';
     return lists.find(l => l.id === currentView)?.name ?? '清单';
   };
@@ -311,6 +314,7 @@ export function TaskListView({ currentView, selectedTaskId, onTaskSelect }: Task
   const getViewIcon = () => {
     if (currentView === 'today') return <Sun size={22} className="text-amber-400" />;
     if (currentView === 'upcoming') return <CalendarDays size={22} className="text-blue-400" />;
+    if (currentView === 'month') return <CalendarDays size={22} className="text-violet-400" />;
     if (currentView === 'all') return <LayoutList size={22} className="text-indigo-400" />;
     const list = lists.find(l => l.id === currentView);
     if (list) return <div className="w-5 h-5 rounded-full" style={{ backgroundColor: list.color }} />;
@@ -319,22 +323,16 @@ export function TaskListView({ currentView, selectedTaskId, onTaskSelect }: Task
 
   const getSubtitle = () => {
     if (currentView === 'today') {
-      return format(new Date(), 'M月d日 · EEEE', { locale: zhCN });
+      return format(now, 'M月d日 · EEEE', { locale: zhCN });
+    }
+    if (currentView === 'month') {
+      return format(now, 'yyyy年M月', { locale: zhCN });
     }
     return '';
   };
 
-  const filteredTasks = tasks.filter(task => {
-    if (currentView === 'today') {
-      return task.dueDate === todayStr || (task.dueDate && isPast(parseISO(task.dueDate + 'T23:59:59')) && !task.completed && task.dueDate !== todayStr);
-    }
-    if (currentView === 'upcoming') {
-      const in7Days = new Date(Date.now() + 7 * 86400000).toISOString().split('T')[0];
-      return task.dueDate && task.dueDate > todayStr && task.dueDate <= in7Days;
-    }
-    if (currentView === 'all') return true;
-    return task.listId === currentView;
-  });
+  const filteredTasks = filterTasksByView(tasks, currentView, now);
+  const monthTaskGroups = currentView === 'month' ? buildMonthTaskGroups(filteredTasks, now) : [];
 
   const overdueTasks = filteredTasks.filter(t =>
     !t.completed && t.dueDate && isPast(parseISO(t.dueDate + 'T23:59:59')) && t.dueDate !== todayStr
@@ -363,7 +361,7 @@ export function TaskListView({ currentView, selectedTaskId, onTaskSelect }: Task
   };
 
   const getDefaultListId = () => {
-    if (['today', 'upcoming', 'all'].includes(currentView)) return lists[0]?.id ?? '';
+    if (['today', 'upcoming', 'month', 'all'].includes(currentView)) return lists[0]?.id ?? '';
     return currentView;
   };
 
@@ -411,37 +409,53 @@ export function TaskListView({ currentView, selectedTaskId, onTaskSelect }: Task
           </button>
         )}
 
-        {overdueTasks.length > 0 && (
-          <TaskGroup
-            title="逾期"
-            tasks={overdueTasks}
-            selectedTaskId={selectedTaskId}
-            onTaskSelect={onTaskSelect}
-            onToggle={toggleTask}
-            titleColor="text-red-500"
-          />
-        )}
+        {currentView === 'month' ? (
+          monthTaskGroups.map(group => (
+            <TaskGroup
+              key={group.key}
+              title={group.title}
+              tasks={group.tasks}
+              selectedTaskId={selectedTaskId}
+              onTaskSelect={onTaskSelect}
+              onToggle={toggleTask}
+              titleColor={group.isToday ? 'text-violet-500' : 'text-slate-500'}
+            />
+          ))
+        ) : (
+          <>
+            {overdueTasks.length > 0 && (
+              <TaskGroup
+                title="逾期"
+                tasks={overdueTasks}
+                selectedTaskId={selectedTaskId}
+                onTaskSelect={onTaskSelect}
+                onToggle={toggleTask}
+                titleColor="text-red-500"
+              />
+            )}
 
-        {activeTasks.length > 0 && (
-          <TaskGroup
-            title={currentView === 'today' ? '今天' : currentView === 'upcoming' ? '即将到来' : '待办'}
-            tasks={activeTasks}
-            selectedTaskId={selectedTaskId}
-            onTaskSelect={onTaskSelect}
-            onToggle={toggleTask}
-          />
-        )}
+            {activeTasks.length > 0 && (
+              <TaskGroup
+                title={currentView === 'today' ? '今天' : currentView === 'upcoming' ? '即将到来' : '待办'}
+                tasks={activeTasks}
+                selectedTaskId={selectedTaskId}
+                onTaskSelect={onTaskSelect}
+                onToggle={toggleTask}
+              />
+            )}
 
-        {completedTasks.length > 0 && (
-          <TaskGroup
-            title="已完成"
-            tasks={completedTasks}
-            selectedTaskId={selectedTaskId}
-            defaultOpen={false}
-            onTaskSelect={onTaskSelect}
-            onToggle={toggleTask}
-            titleColor="text-emerald-500"
-          />
+            {completedTasks.length > 0 && (
+              <TaskGroup
+                title="已完成"
+                tasks={completedTasks}
+                selectedTaskId={selectedTaskId}
+                defaultOpen={false}
+                onTaskSelect={onTaskSelect}
+                onToggle={toggleTask}
+                titleColor="text-emerald-500"
+              />
+            )}
+          </>
         )}
 
         {filteredTasks.length === 0 && !showAddForm && (
@@ -449,8 +463,10 @@ export function TaskListView({ currentView, selectedTaskId, onTaskSelect }: Task
             <div className="w-16 h-16 rounded-full bg-indigo-100 flex items-center justify-center mb-4">
               <CheckCircle2 size={32} className="text-indigo-300" />
             </div>
-            <p className="text-slate-500 font-medium">暂无任务</p>
-            <p className="text-slate-400 text-sm mt-1">点击上方按钮添加新任务</p>
+            <p className="text-slate-500 font-medium">{currentView === 'month' ? '本月暂无任务' : '暂无任务'}</p>
+            <p className="text-slate-400 text-sm mt-1">
+              {currentView === 'month' ? '为本月添加一个有截止日期的任务' : '点击上方按钮添加新任务'}
+            </p>
           </div>
         )}
       </div>

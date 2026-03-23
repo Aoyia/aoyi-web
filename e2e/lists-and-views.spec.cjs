@@ -78,4 +78,50 @@ test.describe('Web 端清单与视图 E2E', () => {
     await expect(taskItem(page, overdueTitle)).toHaveCount(0);
     await expect(taskItem(page, laterTitle)).toHaveCount(0);
   });
+
+  test('本月视图按自然月过滤任务并按日期分组 @critical', async ({ page, request }) => {
+    const user = createUniqueUser('month-view');
+    const now = new Date();
+    const anotherDayOfMonth = new Date(now.getFullYear(), now.getMonth(), now.getDate() === 1 ? 2 : 1);
+    const nextMonthDate = new Date(now.getFullYear(), now.getMonth() + 1, 5);
+    const todayTitle = `本月今天任务-${Date.now()}`;
+    const monthTitle = `本月其他日期任务-${Date.now()}`;
+    const nextMonthTitle = `下月任务-${Date.now()}`;
+    const noDueTitle = `无日期任务-${Date.now()}`;
+
+    await registerUser(page, user);
+    const token = await getToken(page);
+    const lists = await getLists(request, token);
+    const inbox = lists.find(list => list.name === '收件箱') || lists[0];
+
+    await createTaskViaApi(request, token, {
+      title: todayTitle,
+      listId: inbox.id,
+      dueDate: formatDate(now),
+    });
+    await createTaskViaApi(request, token, {
+      title: monthTitle,
+      listId: inbox.id,
+      dueDate: formatDate(anotherDayOfMonth),
+    });
+    await createTaskViaApi(request, token, {
+      title: nextMonthTitle,
+      listId: inbox.id,
+      dueDate: formatDate(nextMonthDate),
+    });
+    await createTaskViaApi(request, token, {
+      title: noDueTitle,
+      listId: inbox.id,
+    });
+
+    await page.reload();
+    await page.getByTestId('sidebar-nav-month').click();
+
+    await expect(page.getByRole('heading', { name: '本月' })).toBeVisible();
+    await expect(taskItem(page, todayTitle)).toBeVisible();
+    await expect(taskItem(page, monthTitle)).toBeVisible();
+    await expect(taskItem(page, nextMonthTitle)).toHaveCount(0);
+    await expect(taskItem(page, noDueTitle)).toHaveCount(0);
+    await expect(page.getByTestId('task-list-view').getByRole('button', { name: /今天/ })).toBeVisible();
+  });
 });

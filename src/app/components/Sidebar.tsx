@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import {
-  Sun, CalendarDays, LayoutList, Plus, Check,
+  Sun, CalendarDays, Calendar, LayoutList, Plus, Check,
   ChevronDown, ChevronRight
 } from 'lucide-react';
 import { useTaskContext } from '../context/TaskContext';
 import { ViewType } from '../types';
+import { format } from 'date-fns';
+import { isTaskInMonthView, isTaskInUpcomingView } from '../lib/task-view';
 
 interface SidebarProps {
   currentView: ViewType;
@@ -23,16 +25,18 @@ export function Sidebar({ currentView, onViewChange }: SidebarProps) {
   const [newListColor, setNewListColor] = useState(LIST_COLORS[0]);
   const [listsExpanded, setListsExpanded] = useState(true);
 
-  const todayStr = new Date().toISOString().split('T')[0];
+  const now = new Date();
+  const todayStr = format(now, 'yyyy-MM-dd');
 
   const getTodayCount = () =>
     tasks.filter(t => t.dueDate === todayStr && !t.completed).length;
 
   const getUpcomingCount = () => {
-    const now = new Date();
-    const in7Days = new Date(now.getTime() + 7 * 86400000).toISOString().split('T')[0];
-    return tasks.filter(t => t.dueDate && t.dueDate > todayStr && t.dueDate <= in7Days && !t.completed).length;
+    return tasks.filter(t => !t.completed && isTaskInUpcomingView(t, now)).length;
   };
+
+  const getMonthCount = () =>
+    tasks.filter(t => !t.completed && isTaskInMonthView(t, now)).length;
 
   const getAllCount = () => tasks.filter(t => !t.completed).length;
 
@@ -50,6 +54,7 @@ export function Sidebar({ currentView, onViewChange }: SidebarProps) {
   const navItems = [
     { id: 'today', label: '今天', icon: Sun, count: getTodayCount() },
     { id: 'upcoming', label: '最近 7 天', icon: CalendarDays, count: getUpcomingCount() },
+    { id: 'month', label: '本月', icon: Calendar, count: getMonthCount() },
     { id: 'all', label: '所有任务', icon: LayoutList, count: getAllCount() },
   ];
 
@@ -83,7 +88,8 @@ export function Sidebar({ currentView, onViewChange }: SidebarProps) {
                   size={17}
                   className={isActive ? (
                     item.id === 'today' ? 'text-amber-500' :
-                    item.id === 'upcoming' ? 'text-blue-500' : 'text-indigo-500'
+                    item.id === 'upcoming' ? 'text-blue-500' :
+                    item.id === 'month' ? 'text-violet-500' : 'text-indigo-500'
                   ) : 'text-current'}
                 />
                 <span className="flex-1 text-left">{item.label}</span>
