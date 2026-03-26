@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import {
   Sun, CalendarDays, Calendar, LayoutList, Plus, Check,
-  ChevronDown, ChevronRight
+  ChevronDown, ChevronRight, Sparkles,
 } from 'lucide-react';
 import { useTaskContext } from '../context/TaskContext';
 import { ViewType } from '../types';
@@ -49,6 +49,7 @@ export function Sidebar({ currentView, onViewChange }: SidebarProps) {
   };
 
   const navItems = [
+    { id: 'ai', label: '艾米助手', icon: Sparkles, count: null, isAi: true },
     { id: 'today', label: '今天', icon: Sun, count: getTodayCount() },
     { id: 'upcoming', label: '最近 7 天', icon: CalendarDays, count: getUpcomingCount() },
     { id: 'month', label: '本月', icon: Calendar, count: null },
@@ -68,6 +69,7 @@ export function Sidebar({ currentView, onViewChange }: SidebarProps) {
           {navItems.map(item => {
             const Icon = item.icon;
             const isActive = currentView === item.id;
+            const isAi = (item as any).isAi;
             return (
               <button
                 key={item.id}
@@ -76,7 +78,7 @@ export function Sidebar({ currentView, onViewChange }: SidebarProps) {
                 className={`
                   w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-all
                   ${isActive
-                    ? 'bg-indigo-50 text-indigo-700'
+                    ? isAi ? 'bg-violet-50 text-violet-700' : 'bg-indigo-50 text-indigo-700'
                     : 'text-slate-600 hover:bg-slate-100 hover:text-slate-800'
                   }
                 `}
@@ -84,10 +86,11 @@ export function Sidebar({ currentView, onViewChange }: SidebarProps) {
                 <Icon
                   size={17}
                   className={isActive ? (
+                    isAi ? 'text-violet-500' :
                     item.id === 'today' ? 'text-amber-500' :
                     item.id === 'upcoming' ? 'text-blue-500' :
                     item.id === 'month' ? 'text-violet-500' : 'text-indigo-500'
-                  ) : 'text-current'}
+                  ) : isAi ? 'text-violet-400' : 'text-current'}
                 />
                 <span className="flex-1 text-left">{item.label}</span>
                 {typeof item.count === 'number' && item.count > 0 && (
@@ -99,8 +102,9 @@ export function Sidebar({ currentView, onViewChange }: SidebarProps) {
               </button>
             );
           })}
+          <div className="border-t border-slate-200 my-1" />
 
-          <div className="border-t border-slate-200 my-3" />
+          <div className="border-t border-slate-200 mb-3" />
 
           <button
             onClick={() => setListsExpanded(!listsExpanded)}

@@ -6,6 +6,7 @@ import { TaskListView } from './components/TaskListView';
 import { TaskDetailPanel } from './components/TaskDetailPanel';
 import { AuthGate } from './components/AuthGate';
 import { QuickAdd } from './components/QuickAdd';
+import AiHome from './pages/AiHome';
 import { auth } from './lib/auth';
 import { ViewType } from './types';
 
@@ -216,6 +217,8 @@ export default function App() {
     );
   }
 
+  const isAiView = currentView === 'ai';
+
   return (
     <TaskProvider>
       <div ref={containerRef} className="flex h-screen overflow-hidden bg-[#F0F2F8]">
@@ -224,50 +227,64 @@ export default function App() {
           <Sidebar currentView={currentView} onViewChange={handleViewChange} />
         </div>
 
-        {/* 分隔线 A：左 ↔ 中 */}
-        <div
-          className="flex-shrink-0 w-[6px] cursor-col-resize hover:bg-slate-200/70 active:bg-slate-300/70"
-          onMouseDown={startDrag('left')}
-          role="separator"
-          aria-orientation="vertical"
-          aria-label="调整侧边栏宽度"
-        />
-
-        {/* 中：任务列表（可拖拽调整宽度，带最小宽度） */}
-        <div className="flex-1 min-w-[420px] overflow-hidden">
-          <TaskListView
-            currentView={currentView}
+        {/* AI 首页：始终挂载，切换视图时 CSS 隐藏以保留会话状态 */}
+        <div className={`flex-1 overflow-hidden${isAiView ? '' : ' hidden'}`}>
+          <AiHome
+            currentView="today"
             selectedTaskId={selectedTaskId}
-            onTaskSelect={handleTaskSelect}
-            onMonthModeChange={mode => {
-              setMonthMode(mode);
-              if (mode === 'grid') {
-                setSelectedTaskId(null);
-              }
-            }}
+            visibleTaskIds={[]}
           />
         </div>
 
-        {showRightPanel && (
+        {/* 普通视图：任务列表 + 详情区 */}
+        {!isAiView && (
           <>
-            {/* 分隔线 B：中 ↔ 右 */}
+            {/* 分隔线 A：左 ↔ 中 */}
             <div
               className="flex-shrink-0 w-[6px] cursor-col-resize hover:bg-slate-200/70 active:bg-slate-300/70"
-              onMouseDown={startDrag('right')}
+              onMouseDown={startDrag('left')}
               role="separator"
               aria-orientation="vertical"
-              aria-label="调整详情区宽度"
+              aria-label="调整侧边栏宽度"
             />
 
-            {/* 右：详情区（常驻，可拖拽调整宽度；未选中时空白） */}
-            <aside
-              style={rightStyle}
-              className="flex-shrink-0 min-w-[320px] flex flex-col bg-white border-l border-slate-200 overflow-hidden"
-            >
-              {selectedTaskId ? (
-                <TaskDetailPanel taskId={selectedTaskId} onClose={() => setSelectedTaskId(null)} />
-              ) : null}
-            </aside>
+            {/* 中：任务列表（可拖拽调整宽度，带最小宽度） */}
+            <div className="flex-1 min-w-[420px] overflow-hidden">
+              <TaskListView
+                currentView={currentView}
+                selectedTaskId={selectedTaskId}
+                onTaskSelect={handleTaskSelect}
+                onMonthModeChange={mode => {
+                  setMonthMode(mode);
+                  if (mode === 'grid') {
+                    setSelectedTaskId(null);
+                  }
+                }}
+              />
+            </div>
+
+            {showRightPanel && (
+              <>
+                {/* 分隔线 B：中 ↔ 右 */}
+                <div
+                  className="flex-shrink-0 w-[6px] cursor-col-resize hover:bg-slate-200/70 active:bg-slate-300/70"
+                  onMouseDown={startDrag('right')}
+                  role="separator"
+                  aria-orientation="vertical"
+                  aria-label="调整详情区宽度"
+                />
+
+                {/* 右：详情区（常驻，可拖拽调整宽度；未选中时空白） */}
+                <aside
+                  style={rightStyle}
+                  className="flex-shrink-0 min-w-[320px] flex flex-col bg-white border-l border-slate-200 overflow-hidden"
+                >
+                  {selectedTaskId ? (
+                    <TaskDetailPanel taskId={selectedTaskId} onClose={() => setSelectedTaskId(null)} />
+                  ) : null}
+                </aside>
+              </>
+            )}
           </>
         )}
       </div>

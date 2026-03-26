@@ -6,6 +6,7 @@ interface TaskContextType {
   tasks: Task[];
   lists: TaskList[];
   loading: boolean;
+  refreshTasks: () => Promise<void>;
   addTask: (data: Partial<Task> & { title: string }) => Promise<string>;
   updateTask: (task: Task) => Promise<void>;
   deleteTask: (id: string) => Promise<void>;
@@ -142,7 +143,7 @@ export function TaskProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   return (
-    <TaskContext.Provider value={{ tasks, lists, loading, addTask, updateTask, deleteTask, toggleTask, addList, deleteList }}>
+    <TaskContext.Provider value={{ tasks, lists, loading, refreshTasks, addTask, updateTask, deleteTask, toggleTask, addList, deleteList }}>
       {children}
     </TaskContext.Provider>
   );
