@@ -115,7 +115,7 @@ function mergeWorkflowStep(existing: WorkflowStep, incoming: WorkflowStep): Work
   };
 }
 
-function rebuildWorkflowSteps(
+export function rebuildWorkflowSteps(
   workflowEvents: ConversationSnapshot['messages'][number]['workflowEvents'],
 ): WorkflowStep[] {
   const steps: WorkflowStep[] = [];
@@ -189,7 +189,7 @@ function extractEvidence(
   return Array.from(new Set(items));
 }
 
-function mapSnapshotMessage(
+export function mapSnapshotMessage(
   message: ConversationSnapshot['messages'][number],
 ): AgentMessage {
   const messageType = (message.messageType as MessageType) ?? 'plain';
