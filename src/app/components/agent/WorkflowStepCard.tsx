@@ -211,7 +211,7 @@ export function WorkflowStepCard({ steps, isCompleted }: WorkflowStepCardProps) 
   // Processing state: show ALL steps with inline hints and per-step ThinkingBlock
   if (!isCompleted) {
     return (
-      <div className="flex flex-col gap-0.5 py-1.5 px-1">
+      <div data-testid="agent-workflow-card" className="flex flex-col gap-0.5 py-1.5 px-1">
         {steps.map((step) => (
           <div key={step.stepKey}>
             <div className="flex items-center gap-2 py-0.5">
@@ -256,7 +256,7 @@ export function WorkflowStepCard({ steps, isCompleted }: WorkflowStepCardProps) 
     : 'text-slate-400';
 
   return (
-    <div className="py-0.5">
+    <div data-testid="agent-workflow-card" className="py-0.5">
       {/* Collapsed toggle row */}
       <button
         onClick={() => setExpanded((v) => !v)}

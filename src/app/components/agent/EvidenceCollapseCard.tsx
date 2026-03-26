@@ -10,7 +10,7 @@ export function EvidenceCollapseCard({ items }: EvidenceCollapseCardProps) {
   if (!items?.length) return null;
 
   return (
-    <div className="border border-slate-200 rounded-xl overflow-hidden">
+    <div data-testid="agent-evidence-card" className="border border-slate-200 rounded-xl overflow-hidden">
       <button
         className="w-full flex items-center justify-between px-4 py-2.5 bg-slate-50 hover:bg-slate-100 transition-colors text-left"
         onClick={() => setOpen((o) => !o)}

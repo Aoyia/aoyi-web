@@ -15,7 +15,7 @@ export function AssistantMessageCard({ message }: AssistantMessageCardProps) {
   const isCompleted = message.streamStatus === 'completed' || isFailed;
 
   return (
-    <div className="flex flex-col gap-2">
+    <div data-testid="agent-assistant-message" className="flex flex-col gap-2">
       {/* Workflow steps — ThinkingBlock is nested inside each step that has thinkingText */}
       {message.workflowSteps && message.workflowSteps.length > 0 && (
         <WorkflowStepCard

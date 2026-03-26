@@ -11,7 +11,7 @@ export function RecentActionCard({ actions }: RecentActionCardProps) {
   if (!actions.length) return null;
 
   return (
-    <div className="border border-slate-200 rounded-2xl overflow-hidden bg-white shadow-sm">
+    <div data-testid="agent-recent-actions" className="border border-slate-200 rounded-2xl overflow-hidden bg-white shadow-sm">
       <button
         className="w-full flex items-center justify-between px-5 py-3 hover:bg-slate-50 transition-colors"
         onClick={() => setCollapsed((c) => !c)}

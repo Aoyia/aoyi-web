@@ -13,7 +13,7 @@ export function BriefingCard({ contentText, contentJson, onSuggestionClick }: Br
   const summary = contentJson.summary as Record<string, number> | undefined;
 
   return (
-    <div className="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+    <div data-testid="agent-briefing-card" className="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
       {/* Header */}
       <div
         className="flex items-center justify-between px-5 py-3 cursor-pointer hover:bg-slate-50 transition-colors"

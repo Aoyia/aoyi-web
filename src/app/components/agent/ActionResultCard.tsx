@@ -10,6 +10,7 @@ export function ActionResultCard({ result }: ActionResultCardProps) {
 
   return (
     <div
+      data-testid="agent-action-result"
       className={`flex items-start gap-2.5 rounded-xl px-4 py-3 border ${
         passed
           ? 'bg-emerald-50 border-emerald-200'

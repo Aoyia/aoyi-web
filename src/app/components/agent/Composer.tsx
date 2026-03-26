@@ -38,7 +38,7 @@ export function Composer({ onSend, isProcessing, disabled }: ComposerProps) {
   const canSend = text.trim().length > 0 && !disabled;
 
   return (
-    <div className="flex-shrink-0 px-4 py-3 border-t border-slate-200 bg-white">
+    <div data-testid="agent-composer" className="flex-shrink-0 px-4 py-3 border-t border-slate-200 bg-white">
       {isProcessing && (
         <div className="flex items-center gap-1.5 mb-2 px-1">
           <span className="w-1.5 h-1.5 rounded-full bg-violet-400 animate-bounce" style={{ animationDelay: '0ms' }} />

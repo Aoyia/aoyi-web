@@ -12,7 +12,7 @@ const DEFAULT_SUGGESTIONS = [
 
 export function WelcomeCard({ onSuggestionClick }: WelcomeCardProps) {
   return (
-    <div className="flex flex-col gap-3 py-2">
+    <div data-testid="agent-welcome-card" className="flex flex-col gap-3 py-2">
       <div className="bg-white rounded-2xl px-5 py-4 shadow-sm border border-slate-100">
         <p className="text-slate-700 text-sm leading-relaxed">
           你好！我是艾米，你的任务管理助手。我可以帮你查询、创建和管理任务，请直接告诉我你需要做什么。

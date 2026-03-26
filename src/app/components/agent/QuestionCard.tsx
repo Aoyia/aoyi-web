@@ -8,7 +8,7 @@ interface QuestionCardProps {
 
 export function QuestionCard({ message }: QuestionCardProps) {
   return (
-    <div className="flex flex-col gap-2">
+    <div data-testid="agent-question-card" className="flex flex-col gap-2">
       {/* Workflow steps — isCompleted=true so clarification detail is visible.
           ThinkingBlock is nested inside each step that has thinkingText (per-step). */}
       {message.workflowSteps && message.workflowSteps.length > 0 && (
