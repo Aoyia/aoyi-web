@@ -1,6 +1,4 @@
 const { defineConfig } = require('@playwright/test');
-
-const reuseExistingServer = !process.env.CI;
 const slowMo = Number(process.env.PW_SLOWMO || 0);
 
 module.exports = defineConfig({
@@ -34,20 +32,6 @@ module.exports = defineConfig({
         headless: true,
         viewport: { width: 1440, height: 960 },
       },
-    },
-  ],
-  webServer: [
-    {
-      command: 'npm run build --workspace=@aoyi/api && npm run start --workspace=@aoyi/api',
-      url: 'http://127.0.0.1:3001/api/lists',
-      timeout: 120_000,
-      reuseExistingServer,
-    },
-    {
-      command: 'npm run dev --workspace=@aoyi/web -- --host 127.0.0.1 --port 4173',
-      url: 'http://127.0.0.1:4173',
-      timeout: 120_000,
-      reuseExistingServer,
     },
   ],
 });

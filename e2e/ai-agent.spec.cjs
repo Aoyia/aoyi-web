@@ -11,10 +11,27 @@ async function gotoAiHome(page) {
 
 /** Wait for agent session to be connected (spinner disappears or message appears) */
 async function waitForSessionReady(page) {
-  // Either a welcome message or the composer should be visible
-  await page.locator('[data-testid="agent-composer"], textarea[placeholder]').waitFor({ timeout: 15_000 }).catch(() => {});
-  // Wait for connection (max 15s)
-  await page.waitForTimeout(2000);
+  await page.getByTestId('agent-composer').waitFor({ timeout: 15_000 });
+  await page.waitForTimeout(1500);
+}
+
+async function waitForAgentSurface(page) {
+  await page.waitForFunction(() => {
+    return Boolean(
+      document.querySelector('[data-testid="agent-welcome-card"]') ||
+      document.querySelector('[data-testid="agent-briefing-card"]') ||
+      document.querySelector('[data-testid="agent-assistant-message"]') ||
+      document.querySelector('[data-testid="agent-question-card"]'),
+    );
+  }, { timeout: 20_000 }).catch(() => {});
+}
+
+async function getPersistentCardCount(page) {
+  return await page.locator([
+    '[data-testid="agent-briefing-card"]',
+    '[data-testid="agent-assistant-message"]',
+    '[data-testid="agent-question-card"]',
+  ].join(',')).count();
 }
 
 test.describe('艾米 Agent — 核心 E2E', () => {
@@ -31,14 +48,13 @@ test.describe('艾米 Agent — 核心 E2E', () => {
   test('T01 进入艾米助手页面后自动建立 SSE 会话 @smoke', async ({ page }) => {
     await loginUser(page, sharedUser);
     await gotoAiHome(page);
+    await waitForSessionReady(page);
+    await waitForAgentSurface(page);
 
-    // 会话栏应该出现（AiHome 组件已挂载）
-    await expect(page.locator('h1, [class*="ai-home"], main').first()).toBeVisible({ timeout: 10_000 }).catch(() => {});
-
-    // 检查 AiHome 内的核心 DOM 是否挂载（欢迎卡或 Composer）
-    const hasComposer = await page.locator('textarea').count();
-    const hasWelcome = await page.getByText('艾米').count();
-    expect(hasComposer > 0 || hasWelcome > 0).toBeTruthy();
+    await expect(page.getByTestId('agent-composer')).toBeVisible();
+    const hasWelcome = await page.getByTestId('agent-welcome-card').count();
+    const hasBriefing = await page.getByTestId('agent-briefing-card').count();
+    expect(hasWelcome + hasBriefing).toBeGreaterThanOrEqual(1);
   });
 
   // ── T02 会话跨导航持久化 ─────────────────────────────────────────────
@@ -46,12 +62,11 @@ test.describe('艾米 Agent — 核心 E2E', () => {
     await loginUser(page, sharedUser);
     await gotoAiHome(page);
     await waitForSessionReady(page);
+    await waitForAgentSurface(page);
 
-    // 等待欢迎消息或任意内容出现
-    await page.waitForTimeout(3000);
-
-    // 记录当前消息列表 DOM hash（简单用文字内容长度代替）
-    const beforeText = await page.locator('body').innerText();
+    const beforePersistentCards = await getPersistentCardCount(page);
+    const beforeWelcomeVisible = await page.getByTestId('agent-welcome-card').count();
+    const beforeText = await page.locator('main, body').first().innerText();
 
     // 切换到「今天」
     await page.getByRole('button', { name: '今天' }).click();
@@ -59,15 +74,20 @@ test.describe('艾米 Agent — 核心 E2E', () => {
 
     // 切换回「艾米助手」
     await gotoAiHome(page);
-    await page.waitForTimeout(500);
+    await waitForSessionReady(page);
+    await waitForAgentSurface(page);
 
-    // 确认 AiHome 再次可见
-    const afterVisible = await page.locator('textarea').count();
-    expect(afterVisible).toBeGreaterThan(0);
+    await expect(page.getByTestId('agent-composer')).toBeVisible();
 
-    // 旧会话消息内容应保留（body 文字内容不会短很多）
-    const afterText = await page.locator('body').innerText();
-    // 切回后内容应 ≥ 切出时（消息没被清空）
+    const afterPersistentCards = await getPersistentCardCount(page);
+    const afterWelcomeVisible = await page.getByTestId('agent-welcome-card').count();
+    const afterText = await page.locator('main, body').first().innerText();
+
+    if (beforePersistentCards > 0) {
+      expect(afterPersistentCards).toBeGreaterThanOrEqual(beforePersistentCards);
+    } else {
+      expect(afterWelcomeVisible).toBeGreaterThanOrEqual(beforeWelcomeVisible);
+    }
     expect(afterText.length).toBeGreaterThanOrEqual(beforeText.length - 200);
   });
 
@@ -84,25 +104,22 @@ test.describe('艾米 Agent — 核心 E2E', () => {
 
     await gotoAiHome(page);
     await waitForSessionReady(page);
-
-    // 等待欢迎消息
-    await page.waitForTimeout(3000);
+    await waitForAgentSurface(page);
 
     // 发送查询消息
-    const textarea = page.locator('textarea').first();
+    const textarea = page.getByTestId('agent-composer').locator('textarea').first();
     await textarea.fill('查询我的今日任务');
     await textarea.press('Enter');
 
-    // 等待工作流步骤出现（最多 30s，因为有 LLM 调用）
-    await expect(
-      page.locator('text=意图理解, text=检索, text=已完成思考').first()
-    ).toBeVisible({ timeout: 30_000 }).catch(() => {
-      // 宽松匹配：只要有步骤相关文字即可
-    });
+    await page.waitForFunction(() => {
+      return Boolean(
+        document.querySelector('[data-testid="agent-workflow-card"]') ||
+        document.querySelector('[data-testid="agent-assistant-message"]'),
+      );
+    }, { timeout: 30_000 });
 
-    // 至少应该有 assistant 消息区域出现
-    const hasSteps = await page.locator('text=已完成思考, text=意图理解').count();
-    const hasReply = await page.locator('text=任务, text=今天, text=查询').count();
+    const hasSteps = await page.getByTestId('agent-workflow-card').count();
+    const hasReply = await page.getByTestId('agent-assistant-message').count();
     expect(hasSteps > 0 || hasReply > 0).toBeTruthy();
   });
 
@@ -117,26 +134,21 @@ test.describe('艾米 Agent — 核心 E2E', () => {
 
     await gotoAiHome(page);
     await waitForSessionReady(page);
-    await page.waitForTimeout(3000);
+    await waitForAgentSurface(page);
 
-    const textarea = page.locator('textarea').first();
+    const textarea = page.getByTestId('agent-composer').locator('textarea').first();
     await textarea.fill('把周报E2E删掉');
     await textarea.press('Enter');
 
-    // 等待 agent 回复（追问或确认）— 最多 45s
-    await page.waitForTimeout(2000);
-    const hasQuestion = await page.waitForSelector(
-      'text=哪一个, text=确认, text=请问, text=❓',
+    const hasQuestionCard = await page.waitForSelector(
+      '[data-testid="agent-question-card"]',
       { timeout: 45_000 }
     ).catch(() => null);
 
-    // 检查是否有追问（QuestionCard）或步骤展示 clarification
-    if (hasQuestion) {
-      // 通过：追问了
+    if (hasQuestionCard) {
       expect(true).toBeTruthy();
     } else {
-      // 退而求其次：检查没有直接出现"删除成功"
-      const deleteSuccess = await page.locator('text=删除成功').count();
+      const deleteSuccess = await page.getByTestId('agent-action-result').getByText('已删除').count().catch(() => 0);
       expect(deleteSuccess).toBe(0);
     }
   });
@@ -150,32 +162,28 @@ test.describe('艾米 Agent — 核心 E2E', () => {
 
     await gotoAiHome(page);
     await waitForSessionReady(page);
-    await page.waitForTimeout(3000);
+    await waitForAgentSurface(page);
 
-    const textarea = page.locator('textarea').first();
+    const textarea = page.getByTestId('agent-composer').locator('textarea').first();
     await textarea.fill('今天有什么任务？');
     await textarea.press('Enter');
 
-    // 等待工作流完成
-    await page.waitForTimeout(20_000);
+    await page.waitForFunction(() => {
+      return Boolean(document.querySelector('[data-testid="agent-workflow-card"]'));
+    }, { timeout: 30_000 });
 
-    // 寻找"已完成思考"折叠按钮
-    const collapseBtn = page.locator('text=已完成思考').first();
+    const collapseBtn = page.getByTestId('agent-workflow-card').locator('button').first();
     const visible = await collapseBtn.isVisible().catch(() => false);
 
     if (visible) {
-      // 展开
       await collapseBtn.click();
       await page.waitForTimeout(300);
 
-      // 检查步骤内容出现（意图理解 / 检索 / 规划）
-      const stepItems = await page.locator('text=意图理解, text=检索').count();
-      expect(stepItems).toBeGreaterThanOrEqual(0);
+      const workflowCardText = await page.getByTestId('agent-workflow-card').innerText();
+      expect(workflowCardText.length).toBeGreaterThan(0);
 
-      // 再次折叠
       await collapseBtn.click();
     }
-    // 无论如何，页面不应崩溃
     expect(await page.locator('body').isVisible()).toBeTruthy();
   });
 });
