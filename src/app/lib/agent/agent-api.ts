@@ -54,6 +54,26 @@ export interface ConversationSnapshot {
     contentJson: Record<string, unknown>;
     streamStatus: string;
     createdAt: string;
+    workflowEvents: Array<{
+      eventId: string;
+      messageId: string | null;
+      sequence: number;
+      eventType: string;
+      stepKey: string | null;
+      payload: Record<string, unknown>;
+      createdAt: string;
+    }>;
+    actionAttempt: null | {
+      attemptId: string;
+      toolName: string;
+      previewText: string;
+      status: string;
+      executionResult: Record<string, unknown> | null;
+      verificationResult: Record<string, unknown> | null;
+      failureReason: string | null;
+      createdAt: string;
+      finishedAt: string | null;
+    };
   }>;
   lastEventId: string | null;
   lastSequence: number;

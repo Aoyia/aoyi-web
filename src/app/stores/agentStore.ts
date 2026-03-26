@@ -105,12 +105,110 @@ function createInitialState(): AgentState {
   };
 }
 
+function mergeWorkflowStep(existing: WorkflowStep, incoming: WorkflowStep): WorkflowStep {
+  return {
+    ...incoming,
+    thinkingText: existing.thinkingText,
+    thinkingStatus: existing.thinkingStatus,
+    thinkingMs: existing.thinkingMs,
+    thinkingStartTs: existing.thinkingStartTs,
+  };
+}
+
+function rebuildWorkflowSteps(
+  workflowEvents: ConversationSnapshot['messages'][number]['workflowEvents'],
+): WorkflowStep[] {
+  const steps: WorkflowStep[] = [];
+
+  const ensureStep = (stepKey: string, label?: string) => {
+    let step = steps.find((item) => item.stepKey === stepKey);
+    if (!step) {
+      step = {
+        stepKey,
+        stepStatus: 'pending',
+        label: label ?? stepKey,
+      };
+      steps.push(step);
+    }
+    return step;
+  };
+
+  for (const event of workflowEvents) {
+    const payload = (event.payload ?? {}) as Record<string, unknown>;
+
+    if (event.eventType === 'workflow.step') {
+      const step: WorkflowStep = {
+        stepKey: (payload.stepKey as string) ?? event.stepKey ?? 'unknown',
+        stepStatus: (payload.stepStatus as WorkflowStepStatus) ?? 'pending',
+        label: (payload.label as string) ?? event.stepKey ?? '处理中',
+        detail: payload.detail as StepDetail | undefined,
+      };
+      const existingIndex = steps.findIndex((item) => item.stepKey === step.stepKey);
+      if (existingIndex >= 0) {
+        steps[existingIndex] = mergeWorkflowStep(steps[existingIndex], step);
+      } else {
+        steps.push(step);
+      }
+      continue;
+    }
+
+    if (event.eventType === 'assistant.thinking.delta') {
+      const stepKey = (payload.stepKey as string) ?? event.stepKey;
+      if (!stepKey) continue;
+      const step = ensureStep(stepKey);
+      step.thinkingText = (step.thinkingText ?? '') + ((payload.delta as string) ?? '');
+      step.thinkingStatus = 'thinking';
+      step.thinkingStartTs = step.thinkingStartTs ?? Date.parse(event.createdAt);
+      continue;
+    }
+
+    if (event.eventType === 'assistant.thinking.completed') {
+      const stepKey = (payload.stepKey as string) ?? event.stepKey;
+      if (!stepKey) continue;
+      const step = ensureStep(stepKey);
+      step.thinkingText = (payload.thinkingText as string) ?? step.thinkingText;
+      step.thinkingStatus = 'completed';
+      step.thinkingMs = payload.thinkingMs as number | undefined;
+    }
+  }
+
+  return steps;
+}
+
+function extractEvidence(
+  workflowEvents: ConversationSnapshot['messages'][number]['workflowEvents'],
+): string[] {
+  const items = workflowEvents
+    .filter((event) => event.eventType === 'evidence.ready')
+    .flatMap((event) => {
+      const payload = (event.payload ?? {}) as Record<string, unknown>;
+      const evidenceItems = payload.evidenceItems;
+      return Array.isArray(evidenceItems) ? evidenceItems.filter((item): item is string => typeof item === 'string') : [];
+    });
+
+  return Array.from(new Set(items));
+}
+
 function mapSnapshotMessage(
   message: ConversationSnapshot['messages'][number],
 ): AgentMessage {
   const messageType = (message.messageType as MessageType) ?? 'plain';
   const role = (message.role as AgentMessage['role']) ?? 'assistant';
   const streamStatus = (message.streamStatus as AgentMessage['streamStatus']) ?? 'completed';
+  const workflowSteps = rebuildWorkflowSteps(message.workflowEvents ?? []);
+  const actionAttempt = message.actionAttempt;
+  const actionResult =
+    actionAttempt?.executionResult && actionAttempt?.verificationResult
+      ? {
+          toolName: (actionAttempt.executionResult.toolName as string) ?? actionAttempt.toolName,
+          resultSummary: (actionAttempt.executionResult.resultSummary as string) ?? '',
+          verification: {
+            passed: Boolean(actionAttempt.verificationResult.passed),
+            reason: (actionAttempt.verificationResult.reason as string) ?? '',
+          },
+        }
+      : undefined;
+  const evidence = extractEvidence(message.workflowEvents ?? []);
 
   return {
     id: message.messageId,
@@ -119,6 +217,15 @@ function mapSnapshotMessage(
     contentText: message.contentText ?? '',
     contentJson: (message.contentJson ?? {}) as Record<string, unknown>,
     streamStatus,
+    workflowSteps: workflowSteps.length > 0 ? workflowSteps : undefined,
+    actionPreview: actionAttempt?.previewText
+      ? {
+          toolName: actionAttempt.toolName,
+          previewText: actionAttempt.previewText,
+        }
+      : undefined,
+    actionResult,
+    evidence: evidence.length > 0 ? evidence : undefined,
   };
 }
 
@@ -395,6 +502,11 @@ export function useAgentStore(currentView?: string, selectedTaskId?: string | nu
 
       if (session.hasHistory) {
         snapshot = await agentApi.getConversation(session.sessionId);
+        for (const message of snapshot.messages) {
+          for (const event of message.workflowEvents ?? []) {
+            seenEventIds.current.add(event.eventId);
+          }
+        }
       }
 
       setState((s) => ({
