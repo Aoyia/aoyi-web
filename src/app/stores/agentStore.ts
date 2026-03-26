@@ -1,5 +1,5 @@
 import { useState, useCallback, useRef, useEffect } from "react";
-import { agentApi, RecentAction } from '../lib/agent/agent-api';
+import { agentApi, ConversationSnapshot, RecentAction } from '../lib/agent/agent-api';
 import { SseClient, SseEventEnvelope } from '../lib/agent/sse-client';
 
 export type WorkflowStepStatus = 'pending' | 'running' | 'completed' | 'failed';
@@ -102,6 +102,23 @@ function createInitialState(): AgentState {
     isProcessing: false,
     pendingMessageId: null,
     activeSteps: [],
+  };
+}
+
+function mapSnapshotMessage(
+  message: ConversationSnapshot['messages'][number],
+): AgentMessage {
+  const messageType = (message.messageType as MessageType) ?? 'plain';
+  const role = (message.role as AgentMessage['role']) ?? 'assistant';
+  const streamStatus = (message.streamStatus as AgentMessage['streamStatus']) ?? 'completed';
+
+  return {
+    id: message.messageId,
+    role,
+    messageType,
+    contentText: message.contentText ?? '',
+    contentJson: (message.contentJson ?? {}) as Record<string, unknown>,
+    streamStatus,
   };
 }
 
@@ -374,7 +391,21 @@ export function useAgentStore(currentView?: string, selectedTaskId?: string | nu
 
     try {
       const session = await agentApi.createSession({ forceNew });
-      setState((s) => ({ ...s, sessionId: session.sessionId }));
+      let snapshot: ConversationSnapshot | null = null;
+
+      if (session.hasHistory) {
+        snapshot = await agentApi.getConversation(session.sessionId);
+      }
+
+      setState((s) => ({
+        ...s,
+        sessionId: session.sessionId,
+        messages: snapshot ? snapshot.messages.map(mapSnapshotMessage) : [],
+        isProcessing: snapshot
+          ? snapshot.messages.some((msg) => msg.streamStatus === 'streaming')
+          : false,
+        activeSteps: [],
+      }));
 
       // Load recent actions (non-blocking)
       agentApi.getRecentActions(10)
@@ -396,7 +427,7 @@ export function useAgentStore(currentView?: string, selectedTaskId?: string | nu
       sseClientRef.current?.disconnect();
       sseClientRef.current = client;
 
-      await client.connect();
+      await client.connect(snapshot?.lastEventId ?? undefined);
       // connectionStatus and hasActiveSessionRef will be updated by session.ready SSE event
     } catch (e) {
       console.error('Agent initialization failed', e);
